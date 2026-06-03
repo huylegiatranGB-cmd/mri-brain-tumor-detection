@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chẩn Đoán Khối U Não | Brain Tumor Diagnosis</title>
+    <meta name="description" content="Hệ thống AI hỗ trợ bác sĩ chẩn đoán khối u não qua hình ảnh chụp MRI.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=2">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="background-effects">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+        <div class="glow-orb orb-3"></div>
+    </div>
+
+    <div class="app-container">
+        <header>
+            <div class="logo">
+                <i class="fa-solid fa-brain"></i>
+                <h1>NeuroAI <span>Diagnostic</span></h1>
+            </div>
+            <p class="subtitle">Hệ thống phân tích hình ảnh MRI phát hiện khối u não</p>
+        </header>
+
+        <main class="dashboard">
+            <!-- Left panel: Upload and Preview -->
+            <section class="upload-section glass-panel">
+                <h2><i class="fa-solid fa-cloud-arrow-up"></i> Tải ảnh MRI</h2>
+                
+                <div class="upload-area" id="upload-area">
+                    <input type="file" id="file-input" accept="image/png, image/jpeg, image/jpg" hidden>
+                    <div class="upload-content" id="upload-content">
+                        <i class="fa-regular fa-image upload-icon"></i>
+                        <p>Kéo thả ảnh hoặc <strong>nhấn để chọn file</strong></p>
+                        <span class="file-hint">Hỗ trợ định dạng: JPG, PNG, JPEG</span>
+                    </div>
+                    <div class="preview-container hidden" id="preview-container">
+                        <div class="image-wrapper" id="image-wrapper">
+                            <img id="image-preview" src="" alt="MRI Preview">
+                            <canvas id="draw-canvas" class="hidden"></canvas>
+                        </div>
+                        <button class="btn-remove" id="btn-remove" title="Xóa ảnh"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+
+                <button id="btn-analyze" class="btn-primary" disabled>
+                    <i class="fa-solid fa-microchip"></i> Phân Tích Hình Ảnh
+                </button>
+            </section>
+
+            <!-- Right panel: Results -->
+            <section class="result-section glass-panel">
+                <h2><i class="fa-solid fa-chart-pie"></i> Kết Quả Chẩn Đoán</h2>
+                
+                <div class="status-state empty-state" id="empty-state">
+                    <i class="fa-solid fa-file-medical empty-icon"></i>
+                    <p>Vui lòng tải ảnh lên và nhấn phân tích để xem kết quả.</p>
+                </div>
+
+                <div class="status-state loading-state hidden" id="loading-state">
+                    <div class="loader"></div>
+                    <p>Hệ thống AI đang phân tích...</p>
+                    <span class="processing-time">Thời gian dự kiến: ~2 giây</span>
+                </div>
+
+                <div class="result-content hidden" id="result-content">
+                    <div class="primary-result">
+                        <span class="result-label">Loại u phát hiện</span>
+                        <h3 id="predicted-class">Glioma Tumor</h3>
+                        <div class="confidence-badge">
+                            <i class="fa-solid fa-bullseye"></i> Độ tin cậy: <span id="confidence-score">94.5%</span>
+                        </div>
+                    </div>
+
+                    <div class="detailed-analysis">
+                        <h4>Phân tích chi tiết (Tất cả xác suất)</h4>
+                        <div class="prob-bars" id="prob-bars-container">
+                            <!-- Bars injected via JS -->
+                        </div>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="btn-secondary" id="btn-print"><i class="fa-solid fa-print"></i> In Báo Cáo</button>
+                        <button class="btn-warning" id="btn-feedback-mode"><i class="fa-solid fa-pen-to-square"></i> Dạy Lại AI</button>
+                    </div>
+
+                    <!-- Gemini Report Approval Section -->
+                    <div class="gemini-report-panel hidden" id="gemini-report-panel" style="margin-top: 20px; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 10px; border: 1px solid rgba(255,255,255,0.1);">
+                        <h4 style="margin-bottom: 10px;"><i class="fa-solid fa-file-signature"></i> Báo Cáo Y Tế (Nháp)</h4>
+                        <div class="pending-badge" style="background: #ffcc00; color: #000; padding: 5px 10px; border-radius: 5px; font-weight: bold; font-size: 0.85rem; display: inline-block; margin-bottom: 10px;">⚠️ BẢN NHÁP - CHƯA PHÊ DUYỆT</div>
+                        <textarea id="gemini-draft-report" rows="6" class="report-textarea" style="width: 100%; padding: 10px; border-radius: 5px; background: rgba(0,0,0,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.2); margin-bottom: 10px;"></textarea>
+                        <div class="report-actions" style="display: flex; gap: 10px;">
+                            <button class="btn-primary" id="btn-approve-report" style="flex: 1; padding: 8px;">Xác nhận & Lưu</button>
+                            <button class="btn-secondary" id="btn-edit-report" style="flex: 1; padding: 8px;">Chỉnh sửa</button>
+                            <button class="btn-warning" id="btn-reject-report" style="flex: 1; padding: 8px;">Từ chối</button>
+                        </div>
+                        <button class="btn-primary" id="btn-translate-report" style="margin-top: 10px; width: 100%; background-color: #10b981; padding: 8px;">
+                            <i class="fa-solid fa-language"></i> Dịch sang ngôn ngữ đời thường
+                        </button>
+                    </div>
+                    
+                    <div class="feedback-panel hidden" id="feedback-panel">
+                        <h4><i class="fa-solid fa-chalkboard-user"></i> Chế Độ Dạy Lại AI (Active Learning)</h4>
+                        <p class="feedback-hint">Dùng chuột <strong>kéo thả trên ảnh</strong> bên trái để khoanh đúng vùng khối u. Sau đó chọn nhãn đúng bên dưới.</p>
+                        
+                        <div class="feedback-controls">
+                            <label for="correct-class-select">Nhãn đúng là gì?</label>
+                            <select id="correct-class-select" class="feedback-select">
+                                <option value="glioma">Khối U Glioma</option>
+                                <option value="meningioma">Khối U Meningioma</option>
+                                <option value="pituitary">Khối U Pituitary</option>
+                                <option value="notumor">Bình Thường (Không Có U)</option>
+                            </select>
+                            
+                            <div class="feedback-actions">
+                                <button class="btn-primary btn-submit-warning" id="btn-submit-feedback"><i class="fa-solid fa-paper-plane"></i> Gửi Phản Hồi</button>
+                                <button class="btn-secondary" id="btn-cancel-feedback">Hủy</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Assistant Sidebar -->
+    <div class="assistant-sidebar hidden" id="assistant-sidebar" style="position: fixed; right: 0; top: 0; width: 350px; height: 100vh; background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(10px); border-left: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; z-index: 1000; box-shadow: -5px 0 15px rgba(0,0,0,0.5);">
+        <div class="sidebar-header" style="padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="margin: 0; color: #38bdf8;"><i class="fa-solid fa-robot"></i> Gemini Medical</h3>
+            <button id="close-sidebar" style="background: none; border: none; color: #fff; font-size: 1.2rem; cursor: pointer;"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="chat-history" id="chat-history" style="flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;">
+            <div class="chat-msg ai-msg" style="background: rgba(56, 189, 248, 0.1); padding: 10px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.2); font-size: 0.9rem;">
+                Xin chào Bác sĩ. Tôi là trợ lý AI (có tích hợp RAG). Bác sĩ cần tư vấn phác đồ hay xử lý biến chứng gì ạ?
+            </div>
+        </div>
+        <div class="chat-input" style="padding: 15px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; gap: 10px;">
+            <input type="text" id="chat-input-field" placeholder="Nhập câu hỏi..." style="flex: 1; padding: 10px; border-radius: 5px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.2); color: #fff;">
+            <button id="btn-send-chat" style="padding: 10px 15px; background: #38bdf8; border: none; border-radius: 5px; color: #fff; cursor: pointer;"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+        <button id="btn-summarize-meeting" style="padding: 12px; background: rgba(255,255,255,0.05); border: none; border-top: 1px solid rgba(255,255,255,0.1); color: #fff; cursor: pointer; transition: 0.3s;">
+            <i class="fa-solid fa-list-check"></i> Tóm tắt hội chẩn
+        </button>
+    </div>
+    
+    <button class="btn-floating-assistant" id="btn-toggle-assistant" style="position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; border-radius: 50%; background: #38bdf8; border: none; color: #fff; font-size: 1.5rem; cursor: pointer; box-shadow: 0 4px 15px rgba(56, 189, 248, 0.4); z-index: 999;">
+        <i class="fa-solid fa-comment-medical"></i>
+    </button>
+
+    <script src="script.js?v=2"></script>
+</body>
+</html>
